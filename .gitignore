@@ -1,0 +1,38 @@
+# ESP-IDF generated builds
+**/build/
+**/build-*/
+**/managed_components/
+**/sdkconfig.old
+# Keil outputs and personal settings
+/stm32/MDK-ARM/111/
+**/DebugConfig/
+*.uvguix.*
+*.uvoptx
+*.axf
+*.hex
+*.elf
+*.o
+*.obj
+*.map
+*.lst
+*.log
+*.d
+# Local configuration and credentials
+/esp32-bridge/main/wifi_config.h
+/PC_Control/gateway_config.json
+/PC_Control/thresholds_config.json
+/PC_Control/ai_config.json
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.clangd
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+Thumbs.db

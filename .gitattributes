@@ -1,0 +1,2 @@
+stm32/Drivers/** linguist-vendored
+esp32-bridge/main/gb2312_full_table.h linguist-generated

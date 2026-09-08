@@ -1,231 +1,105 @@
-# 冷矩智控 · ColdMatrix
+# ColdMatrix 智能冷库环境监测与控制平台
 
-### 基于 STM32 与 ESP32 的智能冷库环境监测与控制系统
+**基于 STM32F103ZET6 与 ESP32-S3 的物联网项目，集成环境采集、电脑/手机网页控制、串口屏显示、语音交互和云端 AI 环境分析。**
 
-ColdMatrix 是一个面向冷库环境监测与设备控制的物联网项目，采用 **STM32F103ZET6 + ESP32-S3** 双主控架构，集成多参数传感器采集、网页可视化、设备控制、语音交互与 AI 辅助分析。
+ColdMatrix is an IoT cold-storage monitoring and control prototype built with STM32F103ZET6, ESP32-S3, a Python web gateway, ASRPRO voice interaction, and cloud-based AI analysis.
 
-项目通过 STM32 完成环境数据采集和执行输出，通过 ESP32 实现网络通信与云端服务接入，并提供电脑、手机和本地串口屏等交互方式。
+本仓库包含嵌入式固件、电脑网关、网页界面和语音工程。功能说明根据源码整理；存在代码实现不代表已经完成实物验收，当前项目以原型展示、联调和继续开发为主。
 
-> 当前为原型工程。仓库展示源码实现与系统设计，实际测量精度和设备运行效果需通过硬件联调验证。
+## 项目功能
 
-## 项目特色
+| 功能 | 当前代码实现 |
+| --- | --- |
+| 环境监测 | 温度、湿度、气压、eCO2、TVOC、光照、风速及 GPS 经纬度 |
+| 双主控协作 | STM32 负责采集、显示、执行；ESP32-S3 负责联网、串口桥接和云端请求 |
+| 网页控制台 | Python 网关提供电脑/手机共用界面、实时事件、连接管理及配置 |
+| 六路输出 | 照明、制冷、制热、通风、压缩、加湿的 GPIO 控制和状态回执 |
+| 阈值联动 | 网关经 ESP32 向 STM32 下发七类阈值，由 STM32 判定和执行 |
+| 语音交互 | ASRPRO 查询、播报环境数据，发起控制或 AI 分析请求 |
+| AI 分析 | PC 或 ESP32 调用 DeepSeek 云端接口；网页提供人工、AI 待确认和 AI 自动控制模式 |
+| 时间与定位 | ESP32 网络校时并同步给 STM32，网页从内置城市表匹配最近城市 |
 
-* **双主控分工**：STM32 负责采集与执行，ESP32-S3 负责联网与通信。
-* **多参数环境感知**：采集温湿度、气压、eCO2、TVOC、光照、风速及 GPS 位置信息。
-* **多端交互**：支持电脑网页、手机网页、TJC 串口屏和 ASRPRO 语音模块。
-* **设备状态回传**：控制指令下发后，由 STM32 返回处理结果与输出状态。
-* **阈值联动**：通过网页配置环境阈值及对应动作，下发至 STM32 执行。
-* **AI 辅助分析**：结合环境数据调用 DeepSeek 云端接口，生成状态分析与建议。
-* **轻量电脑网关**：使用 Python 标准库构建，无需安装额外 pip 依赖。
+AI 模型运行在云端。ESP32 发起网络请求，不在芯片上运行 DeepSeek 模型。
 
 ## 系统架构
 
 ```mermaid
 flowchart TD
-    Sensors["环境传感器与 GPS"] --> STM32["STM32F103ZET6"]
-    STM32 --> Devices["六路设备控制输出"]
-    STM32 --> Screen["TJC 串口屏"]
-    STM32 <-->|UART| ESP32["ESP32-S3"]
-    Voice["ASRPRO 语音模块"] <-->|UART| ESP32
-    ESP32 <-->|HTTP / TCP| Gateway["Python 电脑网关"]
-    Browser["电脑 / 手机浏览器"] <-->|HTTP| Gateway
-    ESP32 <-->|HTTPS| AI["DeepSeek 云端接口"]
-    Gateway <-->|HTTPS| AI
+    Sensors["环境传感器与 GPS"] --> STM["STM32F103ZET6"]
+    STM --> Outputs["六路 GPIO 输出"]
+    STM --> Screen["TJC 串口屏"]
+    STM <-->|"UART 115200"| ESP["ESP32-S3"]
+    Voice["ASRPRO"] <-->|"UART 9600"| ESP
+    ESP <-->|"TCP 与 HTTP"| PC["Python 网关"]
+    Browser["电脑与手机浏览器"] <-->|"HTTP 与实时事件"| PC
+    Direct["ESP32 直连网页"] <-->|"HTTP"| ESP
+    ESP <-->|"HTTPS"| AI["DeepSeek 云端接口"]
+    PC <-->|"HTTPS"| AI
 ```
 
-### 模块分工
+STM32 每约 1 秒发送环境数据、每约 2 秒报告六路输出状态。PC 接收消息后更新网页；控制和阈值配置通过 STM32 回执确认。回执表示固件已处理并设置输出，不是继电器触点或压缩机运行的物理反馈。
 
-| 模块            | 主要职责                                    |
-| ------------- | --------------------------------------- |
-| STM32F103ZET6 | 传感器采集、数据处理、阈值判断、GPIO 控制和本地显示            |
-| ESP32-S3      | Wi-Fi 接入、串口桥接、HTTP/TCP 服务、网络校时及云端 AI 请求 |
-| Python 网关     | 设备连接、数据分发、参数配置、控制确认和 AI 交互              |
-| 网页控制台         | 环境数据展示、设备操作、阈值设置和分析结果显示                 |
-| ASRPRO        | 语音查询、控制命令输入和语音播报                        |
-| TJC 串口屏       | 本地环境数据、设备状态和分析文本显示                      |
+## 目录说明
 
-## 功能说明
-
-### 环境数据采集
-
-| 参数        | 数据来源或实现方式             |
-| --------- | --------------------- |
-| 温度、湿度     | DHT11；主循环在读取成功后使用其数据  |
-| 气压        | 气压传感器驱动，具体模块型号以实际硬件为准 |
-| eCO2、TVOC | CCS811 气体传感器驱动        |
-| 光照        | ADC 采集与软件换算           |
-| 风速        | ADC 采集与软件换算           |
-| 经纬度       | GPS 串口数据解析            |
-
-部分采集数据使用平均滤波处理。STM32 每约 **1 秒**向 ESP32 发送一次环境数据，再由网络服务提供给网页控制台。
-
-其中，eCO2 表示传感器输出的**等效 CO2 值**；光照和风速转换公式需要结合实际传感器进行标定。
-
-### 网页监测与设备控制
-
-电脑网关提供统一网页界面，支持：
-
-* 查看环境参数、设备状态和连接状态。
-* 连接、断开及重新连接 ESP32。
-* 操作六路设备输出。
-* 配置环境阈值及对应动作。
-* 查看指令回执、运行日志和 AI 分析结果。
-
-手机与电脑、ESP32 接入同一局域网后，可通过电脑的局域网地址访问控制台。
-
-### 六路执行输出
-
-| 设备 ID | STM32 引脚 | 当前代码中的设备名称 |
-| ----- | -------- | ---------- |
-| 1     | PF1      | 照明         |
-| 2     | PF2      | 制冷         |
-| 3     | PF3      | 制热         |
-| 4     | PF4      | 通风         |
-| 5     | PA11     | 压缩机        |
-| 6     | PA12     | 加湿         |
-
-当前代码以高电平表示开启。实际连接继电器或其他驱动板时，需要核对其有效电平。
-
-STM32 执行控制后返回状态，并每约 **2 秒**报告六路输出状态。该回执表示固件已设置输出，不代表已经检测到负载的实际运行情况。
-
-### 阈值联动
-
-支持为七类环境参数配置：
-
-* 是否启用。
-* 数值下限与上限。
-* 对应的设备动作 ID。
-
-配置链路为：
-
-**网页 → Python 网关 → ESP32 → STM32**
-
-STM32 接收配置并返回确认，在采集循环中执行越限判断。多个阈值映射到同一设备时，代码合并其告警需求。
-
-当前阈值保存在电脑配置文件及 STM32 运行时内存中，STM32 重新上电后需要再次同步。
-
-### 语音交互
-
-ASRPRO 通过串口与 ESP32 通信，可用于：
-
-* 查询温度、湿度等环境数据。
-* 播报查询结果。
-* 发送设备开关指令。
-* 触发 AI 环境分析。
-
-语音工程位于 `语音/语音收发.hd`，配套说明位于 `esp32-bridge/ASRPRO天问Block配置说明.md`。
-
-### AI 辅助分析
-
-系统支持两种请求通道：
-
-| 通道       | 工作方式                       |
-| -------- | -------------------------- |
-| PC 通道    | Python 网关直接请求 DeepSeek 接口  |
-| ESP32 通道 | ESP32 携带环境数据请求 DeepSeek 接口 |
-
-网页提供人工控制、AI 指令待确认和 AI 自动执行等模式，便于进行不同交互方式的联调。
-
-**AI 模型运行在云端，ESP32 负责请求和结果转发。** 未配置 AI 密钥时，仍可使用基础监测与手动控制。
-
-## 技术栈
-
-| 层级       | 技术                               |
-| -------- | -------------------------------- |
-| STM32 固件 | C、STM32 HAL、STM32CubeMX、Keil MDK |
-| ESP32 固件 | C、ESP-IDF、FreeRTOS               |
-| 设备通信     | UART、I2C、ADC、GPIO                |
-| 网络通信     | Wi-Fi、HTTP、TCP、HTTPS             |
-| 电脑网关     | Python 标准库                       |
-| 网页界面     | HTML、CSS、JavaScript              |
-| 本地交互     | TJC 串口屏、ASRPRO                   |
-| 云端分析     | DeepSeek API                     |
-
-## 目录结构
-
-| 路径                                  | 内容                   |
-| ----------------------------------- | -------------------- |
-| `esp32-bridge/`                     | ESP32-S3 固件工程        |
-| `esp32-bridge/main/`                | 网络、串口、协议、语音与 AI 模块   |
-| `stm32/Core/`                       | STM32 主程序与外设初始化      |
-| `stm32/mylib/`                      | 传感器、屏幕、GPS 和通信驱动     |
-| `stm32/Drivers/`                    | STM32 HAL 与 CMSIS 依赖 |
-| `stm32/111.ioc`                     | STM32CubeMX 配置       |
-| `stm32/MDK-ARM/111.uvprojx`         | Keil 工程入口            |
-| `PC_Control/advanced_pc_control.py` | 电脑网关入口               |
-| `PC_Control/web/`                   | 网页界面及 PWA 相关文件       |
-| `PC_Control/test_gateway.py`        | 网关集成测试               |
-| `语音/`                               | ASRPRO 语音工程          |
-| `docs/`                             | 硬件、协议及其他说明           |
+| 路径 | 用途 |
+| --- | --- |
+| `esp32-bridge/` | ESP-IDF 工程、网络服务、语音桥接与 AI 请求 |
+| `esp32-bridge/main/` | ESP32 主要 C 源码及协议定义 |
+| `stm32/111.ioc` | STM32CubeMX 配置，目标 STM32F103ZET6 |
+| `stm32/MDK-ARM/111.uvprojx` | Keil 工程入口 |
+| `stm32/Core/` | 主程序和 HAL 初始化代码 |
+| `stm32/mylib/` | 传感器、GPS、TJC 屏幕和串口通信代码 |
+| `stm32/Drivers/` | 随工程保留的 STM32 HAL 与 CMSIS 依赖 |
+| `PC_Control/advanced_pc_control.py` | Python 网关入口，只使用标准库 |
+| `PC_Control/web/` | 控制台及 PWA 相关文件 |
+| `PC_Control/test_gateway.py` | 原工程提供的模拟 ESP32 集成测试 |
+| `语音/语音收发.hd` | 天问 Block 语音工程 |
+| `docs/` | 接线、协议、当前限制和整理记录 |
 
 ## 快速开始
 
-以下步骤适用于整理后的完整工程。
+### 1. 开发环境
 
-### 1. 准备开发环境
+| 子项目 | 工程文件记录的环境 |
+| --- | --- |
+| ESP32 | ESP-IDF；随附 `sdkconfig` 标注 **5.1.2**，目标 **esp32s3** |
+| STM32 | Keil MDK，ARM Compiler 5；设备包 `Keil.STM32F1xx_DFP.2.4.0` |
+| 电脑网关 | Python **3.10 或以上**，无需额外 pip 依赖 |
+| 语音模块 | 能打开 `.hd` 工程的天问 Block 环境 |
 
-| 子项目   | 环境                      |
-| ----- | ----------------------- |
-| STM32 | Keil MDK、ARM Compiler 5 |
-| ESP32 | ESP-IDF；随附配置记录版本为 5.1.2 |
-| 电脑网关  | Python 3.10 或以上         |
-| 语音工程  | 对应的天问 Block 开发环境        |
+本次未重新编译两套固件。ESP32 Flash 大小、串口号及开发板配置需按实物核对。
 
-STM32 工程记录的设备包为 `Keil.STM32F1xx_DFP.2.4.0`，ESP32 工程目标为 `esp32s3`。
+### 2. 配置与编译 ESP32
 
-### 2. 配置 Wi-Fi
-
-在项目根目录执行：
+在仓库根目录用 PowerShell 执行：
 
 ```powershell
 Copy-Item esp32-bridge/main/wifi_config.example.h esp32-bridge/main/wifi_config.h
 ```
 
-编辑生成的 `wifi_config.h`：
+编辑新生成的 `wifi_config.h`，填写 Wi-Fi 名称和密码。该文件已加入 `.gitignore`，不要上传。Linux/macOS 可使用相应的 `cp` 命令。
 
-```c
-#define WIFI_SSID       "你的Wi-Fi名称"
-#define WIFI_PASSWORD   "你的Wi-Fi密码"
-```
+在已启用 ESP-IDF 的终端中执行：
 
-`wifi_config.h` 已加入 `.gitignore`，用于保存本地连接参数。
-
-### 3. 编译 ESP32 固件
-
-在 ESP-IDF 终端执行：
-
-```bash
+```text
 cd esp32-bridge
 idf.py build
 idf.py -p COM5 flash monitor
 ```
 
-将 `COM5` 替换为实际端口。联网成功后，从日志中查看 ESP32 的 IP 地址。
+`COM5` 为示例，请替换为实际端口。项目已配置 ESP32-S3；USB Serial/JTAG 用于日志，UART0 连接 STM32。联网后，从日志读取 ESP32 IP。
 
-项目使用 USB Serial/JTAG 输出日志，UART0 用于 STM32 通信。
+### 3. 编译与烧录 STM32
 
-### 4. 编译 STM32 固件
+1. 用 Keil 打开 `stm32/MDK-ARM/111.uvprojx`。
+2. 核对 STM32F103ZE 目标、ARM Compiler 5 和设备包。
+3. 按 [接线说明](docs/HARDWARE.md) 核对连接，再编译、烧录。
 
-使用 Keil 打开：
+工程保留原来的 `111` 名称，以保留项目内部相对路径。
 
-```text
-stm32/MDK-ARM/111.uvprojx
-```
+### 4. 启动电脑/手机控制台
 
-核对目标芯片、编译器及硬件连接后，编译并烧录。
-
-STM32 与 ESP32 的串口连接如下：
-
-| 发送端               | 接收端               |
-| ----------------- | ----------------- |
-| ESP32 GPIO43 / TX | STM32 PD9 / RX    |
-| STM32 PD8 / TX    | ESP32 GPIO44 / RX |
-
-波特率为 **115200**，两块主控需要共地。当前 USART3 已重映射到 PD8/PD9。
-
-### 5. 启动电脑控制台
-
-首次运行前，在项目根目录复制配置：
+首次在根目录复制三份配置：
 
 ```powershell
 Copy-Item PC_Control/gateway_config.example.json PC_Control/gateway_config.json
@@ -233,91 +107,46 @@ Copy-Item PC_Control/thresholds_config.example.json PC_Control/thresholds_config
 Copy-Item PC_Control/ai_config.example.json PC_Control/ai_config.json
 ```
 
-启动网关：
+**阈值示例保留原工程内容，并非已验证的冷库运行参数。** 其中温度动作 ID `1` 对应 PF1 照明，湿度动作 ID `2` 对应 PF2 制冷。连接真实执行设备前，应根据 [输出映射](docs/HARDWARE.md) 调整阈值与动作。网关连接后会自动下发阈值。
 
-```bash
+双击 `PC_Control/run_advanced_control.bat`，或执行：
+
+```text
 python PC_Control/advanced_pc_control.py
 ```
 
-Windows 也可直接运行：
+打开 `http://127.0.0.1:8765/`，填写 ESP32 IP、HTTP 端口 `80`、TCP 端口 `8288`，然后连接。
+
+手机与电脑、ESP32 接入同一局域网，打开启动窗口打印的手机地址。若 Windows 防火墙阻止访问，可查看并以管理员身份运行 `PC_Control/allow_mobile_access.bat`，它为同一子网开放 TCP 8765。
+
+普通局域网 HTTP 可使用控制页面。PWA 安装、Service Worker 和网页语音识别受浏览器及安全上下文限制；包含 PWA 文件不代表所有手机在普通 HTTP 下都能安装或启用语音。
+
+### 5. 配置 AI 分析
+
+在网页 AI 区域输入自己的 DeepSeek API 密钥并应用。PC 在进程内存保存密钥，ESP32 保存到 NVS；PC 也可读取环境变量 `DEEPSEEK_API_KEY`。基础监测与手动控制不要求 AI 密钥。
+
+源码当前模型字符串为 `deepseek-v4-flash`，分别在 `PC_Control/advanced_pc_control.py` 和 `esp32-bridge/main/deepseek.h` 中。这是随附代码配置，本次未验证外部模型可用性，也未调用云端服务。
+
+## 验证
+
+在仓库根目录运行原有网关集成测试：
 
 ```text
-PC_Control/run_advanced_control.bat
-```
-
-浏览器访问：
-
-```text
-http://127.0.0.1:8765/
-```
-
-输入 ESP32 IP，并使用以下端口：
-
-| 服务         | 默认端口 |
-| ---------- | ---- |
-| ESP32 HTTP | 80   |
-| ESP32 TCP  | 8288 |
-| 电脑网页网关     | 8765 |
-
-手机访问启动窗口中显示的电脑局域网地址。
-
-### 6. 配置 AI
-
-在网页 AI 区域填写自己的 DeepSeek API 密钥并应用。
-
-* PC 在进程内存中保存密钥，也支持环境变量 `DEEPSEEK_API_KEY`。
-* ESP32 将配置后的密钥保存到 NVS。
-* 模型名称分别配置于 `advanced_pc_control.py` 和 `deepseek.h`，使用时需核对接口支持情况。
-
-## 通信协议
-
-STM32 与 ESP32 使用自定义二进制帧：
-
-```text
-AA 55 LEN CMD PAYLOAD XOR
-```
-
-| 字段        | 含义            |
-| --------- | ------------- |
-| `AA 55`   | 固定帧头          |
-| `LEN`     | 校验字节之前的字节数    |
-| `CMD`     | 命令类型          |
-| `PAYLOAD` | 数据负载          |
-| `XOR`     | 对前面全部字节进行异或校验 |
-
-协议覆盖环境数据、GPIO 控制、时间同步、AI 状态、显示文本、阈值配置及设备回执。
-
-环境遥测负载为 **22 字节**，完整帧为 **27 字节**。多字节整数按高字节在前传输，具体定义见：
-
-* `esp32-bridge/main/protocol.h`
-* `esp32-bridge/main/protocol.c`
-* `stm32/mylib/uart3_comm.h`
-* `stm32/mylib/uart3_comm.c`
-
-## 测试
-
-在项目根目录执行：
-
-```bash
 python -m unittest discover -s PC_Control -p test_gateway.py -v
 ```
 
-原有测试使用本地模拟 ESP32，覆盖设备连接、分段 TCP 回执、设备控制、阈值同步，以及 AI 成功与失败处理。
+测试使用本地模拟 ESP32，覆盖连接、分段 TCP 回执、设备控制、七项阈值同步、AI 成功/失败处理和历史记录，不需要真实设备或 API 密钥。本次结果见 [验证记录](docs/VALIDATION.md)。
 
-该电脑端集成测试已在整理过程中通过。测试不调用真实 AI 接口，也不替代固件编译和实物联调。
+## 当前边界
 
-## 当前限制与后续改进
+- 通信为局域网 HTTP/TCP，未实现用户登录和接口鉴权，未配置公网服务。
+- 阈值保存在 PC 文件，并在连接后下发到 STM32 内存；当前 STM32 阈值没有掉电保存。
+- 阈值逻辑把低于下限和高于上限映射到同一动作，尚无制热/制冷方向区分、回差或压缩机启停保护，详见 [当前限制](docs/KNOWN_LIMITATIONS.md)。
+- eCO2 是气体驱动提供的等效 CO2 值；光照、风速采用工程内转换公式，需实物标定。
+- 未附原理图、PCB、TJC 独立界面工程、实测数据或竞赛证书，不据此宣称工业验收或医疗冷链合规。
 
-* **阈值策略**：当前高于上限和低于下限触发同一动作，后续需要加入制冷/制热方向区分、回差和启停保护。
-* **配置映射**：原阈值示例存在温度动作对应照明等映射，连接后会自动下发，使用前必须按实际设备核对。
-* **运行反馈**：目前回传 GPIO 控制状态，后续可增加负载电流、故障信号等物理反馈。
-* **网络访问**：当前面向局域网，尚未实现登录鉴权和公网部署。
-* **数据验证**：后续需要补充传感器标定、冷库工况测试和长期运行记录。
-* **功能扩展**：可继续完善历史数据存储、趋势分析、分级告警及多节点管理。
+## 项目信息与第三方代码
 
-## 第三方代码
+项目名称与结构按提供的智能冷库工程整理。作者分工、实测效果和获奖情况可在确认后补充。
 
-STM32 HAL、CMSIS 等第三方文件保留原有版权声明及许可证。
-
-项目自有代码的开源许可证尚未指定。
-
+第三方代码保留原有版权和许可证，见 [第三方说明](THIRD_PARTY_NOTICES.md)。本次整理没有为项目自有代码新增开源许可证。
