@@ -41,7 +41,7 @@ STM32 每约 1 秒发送环境数据、每约 2 秒报告六路输出状态。PC
 
 ## 目录说明
 
-本分支已展开 `PC_Control/`、`esp32-bridge/` 和 `docs/`。STM32 与语音工程仍完整保存在 `ColdMatrix-GitHub-Ready.zip` 的 `smart-cold-storage/stm32/` 与 `smart-cold-storage/语音/` 中。使用这些工程前，仅将对应目录解压到仓库根目录，保留当前 `PC_Control/` 中的维护版本。下表同时列出已展开目录和归档内工程布局。
+本分支已展开 `PC_Control/`、`esp32-bridge/`、`stm32/`、`语音/` 和 `docs/`，可直接按下表定位工程。原始 `ColdMatrix-GitHub-Ready.zip` 完整保留为历史快照；日常修改以展开源码为准。STM32 保留 Keil 工程所需 HAL、CMSIS Include/Device 和许可证，未展开工程未引用的 CMSIS 示例、测试、RTOS 与预编译库变体，详见维护记录。
 
 | 路径 | 用途 |
 | --- | --- |
