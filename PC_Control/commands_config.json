@@ -1,0 +1,34 @@
+[
+  {
+    "name": "请求数据",
+    "payload": "REQ:ENV"
+  },
+  {
+    "name": "屏幕总览",
+    "payload": "PAGE_ALL"
+  },
+  {
+    "name": "温湿度页",
+    "payload": "PAGE_TEMP"
+  },
+  {
+    "name": "空气质量页",
+    "payload": "PAGE_AIR"
+  },
+  {
+    "name": "定位信息页",
+    "payload": "PAGE_GPS"
+  },
+  {
+    "name": "报警打开",
+    "payload": "ALARM_ON"
+  },
+  {
+    "name": "报警关闭",
+    "payload": "ALARM_OFF"
+  },
+  {
+    "name": "系统复位",
+    "payload": "SYS_RESET"
+  }
+]

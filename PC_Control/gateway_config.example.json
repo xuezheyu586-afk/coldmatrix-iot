@@ -1,0 +1,6 @@
+{
+  "espIp": "",
+  "tcpPort": 8288,
+  "httpPort": 80,
+  "autoConnect": false
+}

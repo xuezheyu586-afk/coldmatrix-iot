@@ -1,0 +1,58 @@
+{
+  "temperature": {
+    "label": "温度",
+    "unit": "C",
+    "enabled": true,
+    "min": -2.0,
+    "max": 8.0,
+    "action": 1
+  },
+  "humidity": {
+    "label": "湿度",
+    "unit": "%RH",
+    "enabled": true,
+    "min": 45.0,
+    "max": 75.0,
+    "action": 2
+  },
+  "eco2": {
+    "label": "CO2",
+    "unit": "ppm",
+    "enabled": true,
+    "min": 0.0,
+    "max": 1000.0,
+    "action": 3
+  },
+  "tvoc": {
+    "label": "TVOC",
+    "unit": "ppb",
+    "enabled": true,
+    "min": 0.0,
+    "max": 220.0,
+    "action": 4
+  },
+  "pressure": {
+    "label": "气压",
+    "unit": "hPa",
+    "enabled": false,
+    "min": 970.0,
+    "max": 1040.0,
+    "action": 5
+  },
+  "lux": {
+    "label": "光照",
+    "unit": "Lux",
+    "enabled": false,
+    "min": 0.0,
+    "max": 800.0,
+    "action": 6
+  },
+  "wind": {
+    "label": "风速",
+    "unit": "m/s",
+    "enabled": false,
+    "min": 0.0,
+    "max": 1.0,
+    "action": 6
+  }
+}

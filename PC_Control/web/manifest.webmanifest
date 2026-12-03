@@ -1,0 +1,11 @@
+{
+  "name": "ColdMatrix 全域冷藏库智控平台",
+  "short_name": "ColdMatrix",
+  "description": "数字化全域冷藏库环境感知与精准调控平台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#061017",
+  "theme_color": "#07131b",
+  "orientation": "any",
+  "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
