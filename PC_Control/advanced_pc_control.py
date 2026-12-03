@@ -732,9 +732,15 @@ def json_response(handler, data, status=200):
 
 def parse_body(handler) -> dict:
     length = int(handler.headers.get("Content-Length", "0"))
-    if length > 1024 * 1024:
-        raise ValueError("请求体过大")
-    return json.loads(handler.rfile.read(length).decode("utf-8") or "{}")
+    if length < 0 or length > 1024 * 1024:
+        raise ValueError("请求体长度无效")
+    payload = handler.rfile.read(length)
+    if len(payload) != length:
+        raise ValueError("请求体不完整")
+    data = json.loads(payload.decode("utf-8") or "{}")
+    if not isinstance(data, dict):
+        raise ValueError("请求体必须为 JSON 对象")
+    return data
 
 
 class Handler(BaseHTTPRequestHandler):

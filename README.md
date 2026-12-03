@@ -41,6 +41,8 @@ STM32 每约 1 秒发送环境数据、每约 2 秒报告六路输出状态。PC
 
 ## 目录说明
 
+本分支已展开 `PC_Control/`、`esp32-bridge/` 和 `docs/`。STM32 与语音工程仍完整保存在 `ColdMatrix-GitHub-Ready.zip` 的 `smart-cold-storage/stm32/` 与 `smart-cold-storage/语音/` 中。使用这些工程前，仅将对应目录解压到仓库根目录，保留当前 `PC_Control/` 中的维护版本。下表同时列出已展开目录和归档内工程布局。
+
 | 路径 | 用途 |
 | --- | --- |
 | `esp32-bridge/` | ESP-IDF 工程、网络服务、语音桥接与 AI 请求 |
@@ -132,10 +134,12 @@ python PC_Control/advanced_pc_control.py
 在仓库根目录运行原有网关集成测试：
 
 ```text
-python -m unittest discover -s PC_Control -p test_gateway.py -v
+python -m unittest discover -s PC_Control -p "test_*.py" -v
 ```
 
 测试使用本地模拟 ESP32，覆盖连接、分段 TCP 回执、设备控制、七项阈值同步、AI 成功/失败处理和历史记录，不需要真实设备或 API 密钥。本次结果见 [验证记录](docs/VALIDATION.md)。
+
+2026-12-03 维护补充了请求体校验和回归测试，具体改动与验证范围见 [维护记录](docs/MAINTENANCE_2026-12-03.md)。原压缩包保留为历史快照；网关后续修改以展开源码为准。
 
 ## 当前边界
 
