@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1016">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg">
+  <title>ColdMatrix PC Control</title>
+  <style>
+    :root {
+      --bg:#0b1016; --band:#101820; --panel:#141e28; --panel2:#192634;
+      --line:#2c3a48; --line2:#394a59; --text:#eef5f7; --muted:#93a3b3;
+      --cyan:#55d6c2; --blue:#6fa7ff; --green:#5de08a; --amber:#f5c75f;
+      --red:#ff7b7b; --dark:#081017; --radius:8px;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+      font:14px/1.45 "Microsoft YaHei UI","Segoe UI",Arial,sans-serif;
+    }
+    button,input,textarea,select { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .shell { min-height:100vh; display:grid; grid-template-columns:248px minmax(0,1fr); }
+    aside {
+      position:sticky; top:0; height:100vh; padding:22px 16px; background:#0d151d;
+      border-right:1px solid var(--line);
+    }
+    .brand { display:flex; gap:11px; align-items:center; margin-bottom:22px; }
+    .mark { width:38px; height:38px; border:1px solid #356061; border-radius:8px; display:grid; place-items:center; color:var(--cyan); font-weight:800; }
+    .brand b { display:block; font-size:16px; }
+    .brand span { color:var(--muted); font-size:12px; }
+    nav { display:grid; gap:7px; }
+    nav a { color:var(--muted); text-decoration:none; padding:9px 10px; border:1px solid transparent; border-radius:8px; }
+    nav a:hover, nav a.active { color:var(--cyan); background:#13212b; border-color:#274555; }
+    .sidebox { position:absolute; left:16px; right:16px; bottom:18px; border:1px solid var(--line); border-radius:8px; padding:12px; background:#101a23; color:var(--muted); font-size:12px; }
+    .dot { width:8px; height:8px; display:inline-block; border-radius:50%; margin-right:7px; background:var(--red); box-shadow:0 0 16px currentColor; }
+    .online .dot { background:var(--green); }
+    main { padding:22px 26px 42px; max-width:1540px; width:100%; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; gap:18px; align-items:flex-start; margin-bottom:18px; }
+    h1,h2,h3 { margin:0; }
+    .eyebrow { color:var(--cyan); font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; }
+    h1 { font-size:26px; margin-top:5px; }
+    .clock { text-align:right; color:var(--muted); }
+    .clock b { color:var(--text); font-size:18px; display:block; }
+    .connect {
+      display:grid; grid-template-columns:minmax(180px,1fr) 92px 92px auto auto; gap:8px;
+      padding:16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--band);
+      margin-bottom:20px;
+    }
+    .field, select, textarea {
+      border:1px solid #354656; background:#0b131a; color:var(--text); border-radius:8px;
+      outline:none;
+    }
+    .field, select { height:38px; padding:0 10px; min-width:0; }
+    textarea { padding:10px; resize:vertical; min-height:84px; }
+    .field:focus, select:focus, textarea:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(85,214,194,.12); }
+    .btn {
+      min-height:38px; border:1px solid #3a4d5d; background:#182637; color:var(--text);
+      border-radius:8px; padding:8px 12px; font-weight:700;
+    }
+    .btn:hover { border-color:#607485; }
+    .btn.primary { background:var(--cyan); border-color:var(--cyan); color:#05201e; }
+    .btn.green { background:#173826; border-color:#2b7a48; color:#a6f5c0; }
+    .btn.red { background:#3a1c24; border-color:#74313c; color:#ffb1b1; }
+    .btn.ghost { background:#0c151d; }
+    .tag { border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:4px 9px; font-size:12px; white-space:nowrap; }
+    .section-head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; margin:24px 0 10px; }
+    .section-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .grid { display:grid; gap:12px; }
+    .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .metric, .panel, .device {
+      border:1px solid var(--line); border-radius:var(--radius); background:var(--panel);
+    }
+    .metric { min-height:118px; padding:14px; }
+    .metric-top, .metric-foot { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:12px; }
+    .reading { font-size:26px; font-weight:800; margin:12px 0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .reading small { font-size:12px; color:var(--muted); font-weight:500; }
+    .bar { height:4px; border-radius:10px; background:#283642; overflow:hidden; }
+    .bar span { display:block; height:100%; width:var(--pct); background:var(--accent); }
+    .metric.warn { border-color:#6f5b31; }
+    .metric.alarm { border-color:#7c3844; }
+    .metric.alarm .reading { color:#ffa2a2; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr); gap:14px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px 15px; border-bottom:1px solid var(--line); }
+    .panel-head small { color:var(--muted); }
+    .panel-body { padding:14px 15px; }
+    .devices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .device { padding:13px; background:var(--panel2); }
+    .device-top { display:flex; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .device b, .device span { display:block; }
+    .device small { color:var(--muted); }
+    .device.on { border-color:#2e7b50; }
+    .device-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .threshold-table { display:grid; gap:8px; }
+    .threshold-row {
+      display:grid; grid-template-columns:34px minmax(88px,1fr) 82px 82px 102px; gap:8px;
+      align-items:center; border-bottom:1px solid #243240; padding:8px 0;
+    }
+    .threshold-row:last-child { border-bottom:0; }
+    .switch { width:32px; height:20px; border:0; border-radius:20px; background:#3a4652; padding:3px; }
+    .switch::after { content:""; display:block; width:14px; height:14px; border-radius:50%; background:#b4c0c9; transition:.15s; }
+    .switch.on { background:#177066; }
+    .switch.on::after { transform:translateX(12px); background:#e8fffb; }
+    .num { width:100%; height:34px; border:1px solid #354656; border-radius:7px; background:#0b131a; color:var(--text); padding:0 8px; }
+    .ai-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(380px,.85fr); gap:14px; }
+    .modebar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:11px; }
+    .network-strip { display:flex; flex-wrap:wrap; gap:8px; margin:-10px 0 18px; color:var(--muted); font-size:12px; }
+    .network-strip b { color:var(--text); }
+    .keybar { display:grid; grid-template-columns:minmax(180px,1fr) auto; gap:8px; margin-bottom:11px; }
+    .pending { display:none; margin-top:10px; padding:10px; border:1px solid #715f2f; background:#211d12; border-radius:8px; }
+    .pending.show { display:block; }
+    .pending-head { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    .pending-list { color:#e9d79b; margin:7px 0; }
+    .pending-actions { display:flex; gap:8px; }
+    .status-ok { color:var(--green); }
+    .status-bad { color:var(--red); }
+    .chat { display:grid; grid-template-rows:320px auto; gap:10px; }
+    .chatbox, .logs {
+      background:#081017; border:1px solid #22313f; border-radius:8px; overflow:auto;
+    }
+    .chatbox { padding:12px; display:flex; flex-direction:column-reverse; gap:9px; }
+    .msg { border:1px solid #2c3a48; border-radius:8px; padding:9px 11px; background:#101a23; white-space:pre-wrap; }
+    .msg.user { border-color:#315a78; background:#102337; margin-left:12%; }
+    .msg.assistant { border-color:#31564e; margin-right:12%; }
+    .msg-meta { color:var(--muted); font-size:11px; margin-bottom:4px; display:flex; justify-content:space-between; gap:10px; }
+    .chat-actions { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:start; }
+    .logs { height:236px; padding:10px 12px; color:#a4b3c1; font:12px/1.65 Consolas,"Microsoft YaHei UI",monospace; }
+    .logs div { border-bottom:1px solid rgba(255,255,255,.04); padding:2px 0; }
+    .logs span { color:#5f7486; margin-right:8px; }
+    .raw { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .raw div { border:1px solid #243342; background:#0b131a; border-radius:7px; padding:8px; color:var(--muted); }
+    .raw b { color:var(--cyan); margin-right:8px; }
+    .toast {
+      position:fixed; right:20px; bottom:20px; max-width:min(460px,calc(100vw - 40px));
+      padding:12px 14px; background:#142432; border:1px solid #3b5a66; border-radius:8px;
+      transform:translateY(80px); opacity:0; transition:.2s; z-index:50;
+    }
+    .toast.show { transform:none; opacity:1; }
+    @media (max-width:1120px) {
+      .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .layout, .ai-grid { grid-template-columns:1fr; }
+      .devices { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:760px) {
+      .shell { display:block; }
+      aside { display:none; }
+      main { padding:15px 12px 30px; }
+      .top { display:block; }
+      .clock { display:none; }
+      h1 { font-size:21px; }
+      .connect { grid-template-columns:1fr 76px 76px; }
+      .connect button { grid-column:auto; }
+      .metrics, .devices, .raw, .modebar, .keybar { grid-template-columns:1fr; }
+      .threshold-row { grid-template-columns:34px 1fr 1fr 1fr; }
+      .threshold-row select { grid-column:2/5; }
+      .chat { grid-template-rows:260px auto; }
+      .chat-actions { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="mark">CM</div><div><b>ColdMatrix</b><span>PC / ESP32 / STM32</span></div></div>
+    <nav>
+      <a class="active" href="#overview">总览</a>
+      <a href="#devices">设备控制</a>
+      <a href="#thresholds">阈值</a>
+      <a href="#ai">DeepSeek</a>
+      <a href="#logs">日志</a>
+    </nav>
+    <div id="sideStatus" class="sidebox"><span class="dot"></span>离线</div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><div class="eyebrow">CONTROL CENTER</div><h1>环境监测与 AI 控制台</h1></div>
+      <div class="clock"><b id="clock">--:--:--</b><span id="date">----</span></div>
+    </header>
+
+    <section class="connect" id="overview">
+      <input class="field" id="espIp" placeholder="ESP32 IP，例如 192.168.1.32">
+      <input class="field" id="httpPort" type="number" value="80" title="ESP32 HTTP 端口">
+      <input class="field" id="tcpPort" type="number" value="8288" title="ESP32 TCP 端口">
+      <button class="btn primary" id="connectBtn">连接</button>
+      <button class="btn ghost" id="refreshBtn">刷新</button>
+    </section>
+    <div class="network-strip">
+      <span>TCP <b id="tcpStatus">离线</b></span>
+      <span>ESP32 HTTP <b id="httpStatus">未检测</b></span>
+      <span>手机地址 <b id="mobileUrl">等待检测</b></span>
+    </div>
+
+    <div class="section-head">
+      <div><h2>实时环境</h2><p>ESP32 从 STM32 接收的传感器数据，GPS 会在 PC 端估算最近城市。</p></div>
+      <span class="tag" id="locationTag">未定位</span>
+    </div>
+    <section class="grid metrics" id="metrics"></section>
+
+    <div class="layout">
+      <section class="panel" id="devices">
+        <div class="panel-head"><b>6 路设备状态</b><small>PF1-PF4 / PA11 / PA12</small></div>
+        <div class="panel-body"><div class="grid devices" id="deviceList"></div></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><b>原始数据</b><small id="updated">等待数据</small></div>
+        <div class="panel-body"><div class="raw" id="rawData"></div></div>
+      </section>
+    </div>
+
+    <div class="section-head" id="thresholds">
+      <div><h2>STM32 阈值配置</h2><p>保存后通过 ESP32 TCP 转发到 STM32，action 对应 1-6 路设备。</p></div>
+      <span class="tag" id="thresholdTag">未下发</span>
+    </div>
+    <section class="panel">
+      <div class="panel-body">
+        <div class="threshold-table" id="thresholdList"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button class="btn primary" id="saveThresholdBtn">保存并下发</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head" id="ai">
+      <div><h2>DeepSeek 对话与请求模式</h2><p>语音、手动、定时三种请求模式；人为控制、AI 自动控制、AI 请求控制三种控制模式。</p></div>
+      <span class="tag" id="aiStateTag">空闲</span>
+    </div>
+    <section class="ai-grid">
+      <div class="panel">
+        <div class="panel-head"><b>AI 对话框</b><small>PC 通过 ESP32 访问 DeepSeek</small></div>
+        <div class="panel-body">
+          <div class="modebar">
+            <select id="requestMode">
+              <option value="manual">手动请求</option>
+              <option value="voice">语音模式</option>
+              <option value="auto">定时自动请求</option>
+            </select>
+            <select id="controlMode">
+              <option value="human">人为控制</option>
+              <option value="ai_auto">AI 自动控制</option>
+              <option value="ai_request">AI 请求控制</option>
+            </select>
+            <select id="aiTransport" title="DeepSeek 请求通道">
+              <option value="auto">AI 通道: 自动</option>
+              <option value="pc">AI 通道: PC直连</option>
+              <option value="esp32">AI 通道: ESP32</option>
+            </select>
+            <input class="field" id="intervalSec" type="number" min="15" step="15" value="300" title="自动请求间隔秒">
+            <button class="btn ghost" id="saveAiConfigBtn">保存模式</button>
+          </div>
+          <div class="keybar">
+            <input class="field" id="aiApiKey" type="password" autocomplete="new-password" placeholder="输入重新生成的 DeepSeek API Key">
+            <button class="btn ghost" id="saveAiKeyBtn">应用到 PC 与 ESP32</button>
+          </div>
+          <div class="chat">
+            <div class="chatbox" id="chatBox"></div>
+            <div class="chat-actions">
+              <textarea id="aiQuestion" placeholder="输入问题。留空时会让 AI 分析当前环境，并按 DEVICE1=ON/OFF 格式给出控制建议。"></textarea>
+              <button class="btn primary" id="sendAiBtn">发送</button>
+              <button class="btn ghost" id="voiceBtn">语音</button>
+            </div>
+          </div>
+          <div class="pending" id="pendingCommands">
+            <div class="pending-head"><b>AI 等待控制确认</b><span class="tag" id="pendingCount">0 项</span></div>
+            <div class="pending-list" id="pendingList"></div>
+            <div class="pending-actions"><button class="btn green" id="confirmAiBtn">确认执行</button><button class="btn red" id="rejectAiBtn">拒绝</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><b>AI 日志</b><small id="autoTag">自动请求关闭</small></div>
+        <div class="logs" id="aiLogs"></div>
+      </div>
+    </section>
+
+    <div class="section-head" id="logs">
+      <div><h2>PC 网关日志</h2><p>连接、阈值下发、设备控制、ESP32 返回内容。</p></div>
+      <span class="tag" id="logCount">0 条</span>
+    </div>
+    <section class="panel"><div class="logs" id="logsBox"></div></section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const metricDefs = [
+  ['temperature','温度','C','#ff8a8a',[-20,60]],
+  ['humidity','湿度','%RH','#6fa7ff',[0,100]],
+  ['eco2','CO2','ppm','#5de08a',[0,3000]],
+  ['tvoc','TVOC','ppb','#c7a1ff',[0,1000]],
+  ['pressure','气压','hPa','#8bd6ff',[900,1100]],
+  ['lux','光照','Lux','#f5c75f',[0,3000]],
+  ['wind','风速','m/s','#55d6c2',[0,3]],
+  ['gps','GPS','','#ffb17a',[0,1]]
+];
+let state = {
+  connected:false, sensors:{}, thresholds:{}, devices:{}, deviceMeta:[],
+  aiConfig:{requestMode:'manual',controlMode:'human',intervalSec:300,autoRun:false},
+  aiHistory:[], aiLogs:[], logs:[], pendingAiCommands:[], aiKeyConfigured:false,
+  city:{name:'未定位'}, lastUpdate:'', mobileUrls:[], httpReachable:false
+};
+let pollTimer = null;
+let autoTimer = null;
+let events = null;
+let aiRequestBusy = false;
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('show'), 2400);
+}
+async function api(path, body) {
+  const res = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    const error = new Error(data.error || data.message || `HTTP ${res.status}`);
+    error.data = data;
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+async function loadState() {
+  const data = await fetch('/api/state').then(r => r.json());
+  state = {...state, ...data};
+  if (data.ip) $('espIp').value = data.ip;
+  if (data.httpPort) $('httpPort').value = data.httpPort;
+  if (data.tcpPort) $('tcpPort').value = data.tcpPort;
+  renderAll();
+}
+async function syncRuntimeState() {
+  try {
+    const data = await fetch('/api/state', {cache:'no-store'}).then(r => r.json());
+    state = {...state, ...data};
+    renderConnection(); renderTelemetry(); renderDevices(); renderChat();
+    renderAiLogs(); renderLogs(); renderPending(); renderKeyState();
+  } catch (_) {}
+}
+function openEvents() {
+  if (events) events.close();
+  events = new EventSource('/api/events');
+  events.onmessage = e => {
+    let ev; try { ev = JSON.parse(e.data); } catch (_) { return; }
+    if (ev.type === 'log') { state.logs.push(ev.item); state.logs = state.logs.slice(-180); renderLogs(); }
+    if (ev.type === 'ai_log') { state.aiLogs.push(ev.item); state.aiLogs = state.aiLogs.slice(-180); renderAiLogs(); }
+    if (ev.type === 'sensors') { state.sensors = ev.sensors || {}; state.city = ev.city || state.city; state.lastUpdate = ev.lastUpdate; renderTelemetry(); }
+    if (ev.type === 'devices') { state.devices = ev.devices || {}; renderDevices(); }
+    if (ev.type === 'ai_state') { state.aiState = ev.state || {}; renderAiState(); }
+    if (ev.type === 'ai_history') { mergeHistoryEntry(ev.entry); renderChat(); renderAiState(); }
+    if (ev.type === 'pending_commands') { state.pendingAiCommands = ev.commands || []; renderPending(); }
+  };
+  events.onerror = () => { $('aiStateTag').textContent = '实时推送重连中'; };
+}
+async function connect() {
+  if (state.connected) {
+    await api('/api/disconnect');
+    state.connected = false;
+    stopPolling();
+    renderConnection();
+    toast('已断开');
+    return;
+  }
+  const ip = $('espIp').value.trim();
+  if (!ip) { toast('请输入 ESP32 IP'); return; }
+  localStorage.setItem('espIp', ip);
+  localStorage.setItem('httpPort', $('httpPort').value);
+  localStorage.setItem('tcpPort', $('tcpPort').value);
+  try {
+    const res = await api('/api/connect', {ip, httpPort:+$('httpPort').value || 80, tcpPort:+$('tcpPort').value || 8288});
+    state = {...state, ...res};
+    toast(res.httpReachable ? 'ESP32 TCP 与 HTTP 已连接' : 'TCP 已连接，HTTP 暂不可达');
+    startPolling();
+    await refreshData();
+  } catch (err) {
+    state.connected = false;
+    toast('连接失败: ' + err.message);
+  }
+  renderConnection();
+}
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(refreshData, 1000);
+}
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+}
+async function refreshData() {
+  try {
+    const res = await api('/api/refresh');
+    state.sensors = res.data || state.sensors;
+    state.city = res.city || state.city;
+    state.lastUpdate = new Date().toLocaleString('zh-CN');
+    renderTelemetry();
+  } catch (err) {
+    appendLog({time:new Date().toLocaleTimeString('zh-CN'), text:'刷新失败: ' + err.message});
+  }
+}
+function appendLog(item) {
+  state.logs.push(item);
+  state.logs = state.logs.slice(-180);
+  renderLogs();
+}
+async function setDevice(id, on) {
+  try {
+    const res = await api('/api/device', {id, state:on});
+    state.devices = res.devices || state.devices;
+    renderDevices();
+    toast(`设备 ${id} 已${on ? '开启' : '关闭'}，STM32 已确认`);
+  } catch (err) {
+    toast('设备控制失败: ' + err.message);
+  }
+}
+async function saveThresholds() {
+  const next = JSON.parse(JSON.stringify(state.thresholds));
+  document.querySelectorAll('.threshold-row[data-key]').forEach(row => {
+    const item = next[row.dataset.key];
+    item.enabled = row.querySelector('.switch').classList.contains('on');
+    item.min = Number(row.querySelector('.min').value);
+    item.max = Number(row.querySelector('.max').value);
+    item.action = Number(row.querySelector('select').value);
+  });
+  try {
+    const res = await api('/api/thresholds', {thresholds: next});
+    state.thresholds = res.thresholds;
+    $('thresholdTag').textContent = `已下发 ${res.sent} 项`;
+    renderThresholds();
+    toast('阈值已保存');
+  } catch (err) {
+    if (err.data?.thresholds) state.thresholds = err.data.thresholds;
+    toast('阈值保存失败: ' + err.message);
+  }
+}
+async function saveAiConfig() {
+  const cfg = {
+    requestMode: $('requestMode').value,
+    controlMode: $('controlMode').value,
+    aiTransport: $('aiTransport').value,
+    intervalSec: Number($('intervalSec').value) || 300,
+    autoRun: $('requestMode').value === 'auto'
+  };
+  try {
+    const res = await api('/api/ai/config', cfg);
+    state.aiConfig = res.config;
+    configureAuto();
+    renderAiState();
+    toast('AI 模式已保存');
+  } catch (err) {
+    toast('AI 模式保存失败: ' + err.message);
+  }
+}
+async function saveAiKey() {
+  const apiKey = $('aiApiKey').value.trim();
+  if (!apiKey) { toast('请输入重新生成的新密钥'); return; }
+  $('saveAiKeyBtn').disabled = true;
+  try {
+    const res = await api('/api/ai/key', {apiKey, syncEsp:true});
+    $('aiApiKey').value = '';
+    state.aiKeyConfigured = true;
+    renderKeyState();
+    toast(res.espConfigured ? '新密钥已应用到 PC 和 ESP32' : (res.warning || 'PC 密钥已生效，ESP32 未同步'));
+  } catch (err) {
+    toast('密钥设置失败: ' + err.message);
+  } finally {
+    $('saveAiKeyBtn').disabled = false;
+  }
+}
+function mergeHistoryEntry(entry) {
+  if (!entry) return;
+  const duplicate = (state.aiHistory || []).some(x => (entry.id && x.id === entry.id) ||
+    (x.role === entry.role && x.text === entry.text && Math.abs((x.timestamp||0)-(entry.timestamp||0)) <= 5));
+  if (!duplicate) state.aiHistory.unshift(entry);
+  state.aiHistory = state.aiHistory.slice(0,100);
+}
+async function sendAi(source='manual') {
+  if (aiRequestBusy) { toast('上一条 AI 请求仍在处理中'); return; }
+  const q = $('aiQuestion').value.trim();
+  aiRequestBusy = true;
+  $('sendAiBtn').disabled = true;
+  try {
+    const res = await api('/api/ai/analyze', {question:q, source});
+    $('aiQuestion').value = '';
+    mergeHistoryEntry(res.userEntry); mergeHistoryEntry(res.entry);
+    state.pendingAiCommands = res.pendingCommands || state.pendingAiCommands;
+    renderChat(); renderPending();
+    if (res.commands && res.commands.length) toast('AI 已给出控制建议');
+  } catch (err) {
+    mergeHistoryEntry(err.data?.userEntry); mergeHistoryEntry(err.data?.entry);
+    renderChat();
+    toast('AI 请求失败: ' + err.message);
+  } finally {
+    aiRequestBusy = false;
+    $('sendAiBtn').disabled = false;
+  }
+}
+function configureAuto() {
+  if (autoTimer) clearInterval(autoTimer);
+  autoTimer = null;
+  const cfg = state.aiConfig || {};
+  if (cfg.requestMode === 'auto' && cfg.autoRun) {
+    const sec = Math.max(15, Number(cfg.intervalSec) || 300);
+    autoTimer = setInterval(() => {
+      sendAi('auto');
+      state.aiLogs.push({time:new Date().toLocaleTimeString('zh-CN'), level:'auto', text:`定时 AI 请求已触发，间隔 ${sec}s`});
+      renderAiLogs();
+    }, sec * 1000);
+    $('autoTag').textContent = `自动请求 ${sec}s`;
+  } else {
+    $('autoTag').textContent = '自动请求关闭';
+  }
+}
+function startVoice() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { toast('当前浏览器不支持语音识别'); return; }
+  const rec = new SpeechRecognition();
+  rec.lang = 'zh-CN';
+  rec.interimResults = false;
+  rec.onresult = e => {
+    $('aiQuestion').value = e.results[0][0].transcript;
+    sendAi('voice');
+  };
+  rec.onerror = e => toast('语音识别失败: ' + e.error + (window.isSecureContext ? '' : '；手机局域网 HTTP 需改用支持的安全环境'));
+  try { rec.start(); toast('正在听取语音'); }
+  catch (err) { toast('无法启动语音识别: ' + err.message); }
+}
+async function confirmAiCommands() {
+  try {
+    const res = await api('/api/ai/confirm', {commands:state.pendingAiCommands || []});
+    state.pendingAiCommands = [];
+    renderPending();
+    toast(`已执行 ${res.done.length} 项 AI 控制`);
+  } catch (err) { toast('AI 控制确认失败: ' + err.message); }
+}
+async function rejectAiCommands() {
+  await api('/api/ai/reject');
+  state.pendingAiCommands = [];
+  renderPending();
+  toast('已拒绝 AI 控制建议');
+}
+function metricValue(key) {
+  if (key === 'gps') {
+    const lat = state.sensors.latitude, lon = state.sensors.longitude;
+    if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && (Math.abs(lat) > .0001 || Math.abs(lon) > .0001)) {
+      return `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`;
+    }
+    return '--';
+  }
+  const v = state.sensors[key];
+  return v === undefined || v === null || v === '' ? '--' : v;
+}
+function renderTelemetry() {
+  $('metrics').innerHTML = metricDefs.map(([key,label,unit,color,range]) => {
+    const raw = metricValue(key);
+    const n = Number(raw);
+    const t = state.thresholds[key];
+    const alarm = t && t.enabled && Number.isFinite(n) && (n < Number(t.min) || n > Number(t.max));
+    const pct = Number.isFinite(n) ? Math.max(2, Math.min(100, (n - range[0]) * 100 / (range[1] - range[0]))) : 2;
+    const bound = t && t.enabled ? `${t.min} - ${t.max} ${t.unit || unit}` : '监测中';
+    return `<article class="metric ${alarm?'alarm':''}" style="--accent:${color};--pct:${pct}%">
+      <div class="metric-top"><span>${label}</span><span>${alarm?'越限':'正常'}</span></div>
+      <div class="reading">${esc(raw)} <small>${unit}</small></div><div class="bar"><span></span></div>
+      <div class="metric-foot"><span>${esc(bound)}</span><span>${key.toUpperCase()}</span></div>
+    </article>`;
+  }).join('');
+  const city = state.city || {};
+  $('locationTag').textContent = city.distanceKm === null || city.distanceKm === undefined ? city.name || '未定位' : `${city.name} · ${city.distanceKm} km`;
+  $('updated').textContent = state.lastUpdate || '等待数据';
+  $('rawData').innerHTML = Object.entries(state.sensors || {}).sort().map(([k,v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('') || '<div>暂无数据</div>';
+}
+function renderDevices() {
+  $('deviceList').innerHTML = (state.deviceMeta || []).map(dev => {
+    const on = Number((state.devices || {})[String(dev.id)]) === 1;
+    return `<article class="device ${on?'on':''}">
+      <div class="device-top"><div><b>${esc(dev.name)}</b><small>${esc(dev.pin)} · ${esc(dev.description)}</small></div><span class="tag">${on?'ON':'OFF'}</span></div>
+      <div class="device-actions"><button class="btn green" onclick="setDevice(${dev.id},true)">开启</button><button class="btn red" onclick="setDevice(${dev.id},false)">关闭</button></div>
+    </article>`;
+  }).join('');
+}
+function renderPending() {
+  const commands = state.pendingAiCommands || [];
+  $('pendingCommands').classList.toggle('show', commands.length > 0);
+  $('pendingCount').textContent = `${commands.length} 项`;
+  $('pendingList').textContent = commands.map(x => `${x.pin || ('设备'+x.device)} → ${Number(x.state) ? 'ON' : 'OFF'}`).join('，');
+}
+function renderKeyState() {
+  $('saveAiKeyBtn').textContent = state.aiKeyConfigured ? '更新 PC 与 ESP32 密钥' : '应用到 PC 与 ESP32';
+}
+function renderThresholds() {
+  const options = (state.deviceMeta || []).map(d => `<option value="${d.id}">${d.id}. ${esc(d.pin)}</option>`).join('');
+  $('thresholdList').innerHTML = Object.entries(state.thresholds || {}).map(([key,t]) => `
+    <div class="threshold-row" data-key="${esc(key)}">
+      <button class="switch ${t.enabled?'on':''}" aria-label="启用"></button>
+      <div><b>${esc(t.label)}</b><small style="color:var(--muted);display:block">${esc(t.unit)}</small></div>
+      <input class="num min" type="number" step="any" value="${esc(t.min)}">
+      <input class="num max" type="number" step="any" value="${esc(t.max)}">
+      <select>${options}</select>
+    </div>`).join('');
+  document.querySelectorAll('.threshold-row').forEach(row => {
+    row.querySelector('.switch').onclick = () => row.querySelector('.switch').classList.toggle('on');
+    row.querySelector('select').value = state.thresholds[row.dataset.key].action;
+  });
+}
+function renderChat() {
+  $('chatBox').innerHTML = (state.aiHistory || []).map(item => `
+    <div class="msg ${item.role === 'user' ? 'user' : 'assistant'}">
+      <div class="msg-meta"><span>${esc(item.source || item.role || 'AI')}</span><span>${new Date((item.timestamp || Date.now()/1000)*1000).toLocaleString('zh-CN')}</span></div>
+      ${esc(item.text || '')}
+    </div>`).join('') || '<div class="msg assistant"><div class="msg-meta"><span>AI</span><span>待命</span></div>等待 DeepSeek 对话。</div>';
+}
+function renderAiLogs() {
+  $('aiLogs').innerHTML = (state.aiLogs || []).map(x => `<div><span>${esc(x.time)}</span>[${esc(x.level || 'info')}] ${esc(x.text)}</div>`).join('');
+  $('aiLogs').scrollTop = $('aiLogs').scrollHeight;
+}
+function renderLogs() {
+  $('logsBox').innerHTML = (state.logs || []).map(x => `<div><span>${esc(x.time)}</span>${esc(x.text)}</div>`).join('');
+  $('logsBox').scrollTop = $('logsBox').scrollHeight;
+  $('logCount').textContent = `${(state.logs || []).length} 条`;
+}
+function renderConnection() {
+  $('sideStatus').className = 'sidebox ' + (state.connected ? 'online' : '');
+  $('sideStatus').innerHTML = `<span class="dot"></span>${state.connected ? 'ESP32 TCP 在线' : 'ESP32 TCP 离线'}`;
+  $('connectBtn').textContent = state.connected ? '断开' : '连接';
+  $('connectBtn').className = 'btn ' + (state.connected ? 'red' : 'primary');
+  $('tcpStatus').textContent = state.connected ? '在线' : '离线';
+  $('tcpStatus').className = state.connected ? 'status-ok' : 'status-bad';
+  $('httpStatus').textContent = state.httpReachable ? '在线' : '离线';
+  $('httpStatus').className = state.httpReachable ? 'status-ok' : 'status-bad';
+  const urls = state.mobileUrls || [];
+  $('mobileUrl').textContent = urls[0] || '未检测到局域网地址';
+}
+function renderAiState() {
+  const cfg = state.aiConfig || {};
+  $('requestMode').value = cfg.requestMode || 'manual';
+  $('controlMode').value = cfg.controlMode || 'human';
+  $('aiTransport').value = cfg.aiTransport || 'auto';
+  $('intervalSec').value = cfg.intervalSec || 300;
+  const names = {manual:'手动请求', voice:'语音模式', auto:'定时自动', human:'人为控制', ai_auto:'AI 自动控制', ai_request:'AI 请求控制'};
+  const transports = {auto:'自动通道',pc:'PC直连',esp32:'ESP32'};
+  $('aiStateTag').textContent = `${names[cfg.requestMode] || '手动请求'} / ${names[cfg.controlMode] || '人为控制'} / ${transports[cfg.aiTransport] || '自动通道'}`;
+  configureAuto();
+}
+function renderAll() {
+  renderConnection(); renderTelemetry(); renderDevices(); renderThresholds();
+  renderChat(); renderAiLogs(); renderLogs(); renderAiState(); renderPending(); renderKeyState();
+}
+function tick() {
+  const d = new Date();
+  $('clock').textContent = d.toLocaleTimeString('zh-CN', {hour12:false});
+  $('date').textContent = d.toLocaleDateString('zh-CN');
+}
+$('connectBtn').onclick = connect;
+$('refreshBtn').onclick = refreshData;
+$('saveThresholdBtn').onclick = saveThresholds;
+$('saveAiConfigBtn').onclick = saveAiConfig;
+$('saveAiKeyBtn').onclick = saveAiKey;
+$('sendAiBtn').onclick = () => sendAi($('requestMode').value || 'manual');
+$('voiceBtn').onclick = startVoice;
+$('confirmAiBtn').onclick = confirmAiCommands;
+$('rejectAiBtn').onclick = rejectAiCommands;
+$('aiQuestion').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendAi('manual'); });
+$('espIp').value = localStorage.getItem('espIp') || '';
+$('httpPort').value = localStorage.getItem('httpPort') || '80';
+$('tcpPort').value = localStorage.getItem('tcpPort') || '8288';
+setInterval(tick, 1000); tick();
+loadState().catch(err => toast('初始化失败: ' + err.message));
+openEvents();
+setInterval(syncRuntimeState, 2000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

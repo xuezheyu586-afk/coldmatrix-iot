@@ -1,0 +1,8 @@
+{
+  "requestMode": "manual",
+  "controlMode": "human",
+  "aiTransport": "auto",
+  "intervalSec": 300,
+  "autoRun": false,
+  "lastAutoRun": 0
+}
